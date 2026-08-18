@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>太史Agent · 虚构世界修史</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-seal">史</span>
+    <div>
+      <h1>太史Agent</h1>
+      <p class="brand-sub">正推倒推 · 幻梦通鉴 · 蜃楼策 · 黄粱传</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="usageBadge" class="usage-badge" title="当前世界观累计token"></span>
+    <button id="btnConfig" class="btn">⚙ 设置</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-section">
+      <h2>世界观</h2>
+      <ul id="worldList" class="world-list"></ul>
+    </div>
+    <div class="side-section">
+      <h2>新开世界观</h2>
+      <form id="createForm" class="stack">
+        <input id="createName" placeholder="世界观名，如：苍澜大陆" required>
+        <textarea id="createPremise" rows="5" placeholder="世界底座：初始设定 / 现世描述……" required></textarea>
+        <select id="createDirection">
+          <option value="forward">正推（由前提推演后世）</option>
+          <option value="backward">倒推（由现世回溯前史）</option>
+        </select>
+        <button class="btn primary" type="submit">开天辟地</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="emptyState" class="empty-state">
+      <p>← 请选择或新开一个世界观</p>
+      <p class="dim">首次使用请先点右上角「设置」配置 API</p>
+    </div>
+
+    <div id="worldView" class="hidden">
+      <nav class="tabs">
+        <button class="tab active" data-tab="derive">推演</button>
+        <button class="tab" data-tab="timeline">时间线</button>
+        <button class="tab" data-tab="persons">人物</button>
+        <button class="tab" data-tab="books">史书</button>
+      </nav>
+
+      <section id="tab-derive" class="tabpane">
+        <div class="card">
+          <h3>世界底座</h3>
+          <p id="premiseText" class="premise"></p>
+          <div id="statsLine" class="stats-line"></div>
+        </div>
+
+        <div class="card">
+          <h3>推演历史</h3>
+          <div class="row">
+            <select id="deriveDirection">
+              <option value="forward">正推</option>
+              <option value="backward">倒推</option>
+            </select>
+            <input id="deriveFocus" placeholder="侧重（可选）：如「重点北方诸国」「只推前两纪」">
+            <button id="btnDerive" class="btn primary">开始推演</button>
+          </div>
+          <p class="hint">首次推演将搭建纪元骨架并逐纪生成大事记；再次推演只补空白纪元。</p>
+        </div>
+
+        <div class="card">
+          <h3>添加设定（融入既有体系）</h3>
+          <textarea id="settingContent" rows="4" placeholder="新设定原文，如：沈汐之子沈涟成年后与拓跋砺之女和亲……"></textarea>
+          <div class="row wrap">
+            <select id="settingDirection">
+              <option value="forward">正推（设定为因，推演其果）</option>
+              <option value="backward">倒推（设定为果，回溯其因）</option>
+            </select>
+            <input id="settingPrototype" placeholder="历史原型（可选），如：罗马帝国">
+            <label class="check"><input type="checkbox" id="settingUseWeb"> 联网考据原型</label>
+            <button id="btnIntegrate" class="btn primary">提交设定</button>
+          </div>
+          <label class="check retcon-check"><input type="checkbox" id="settingRetcon">
+            吃书模式：新设定为绝对正史，与之矛盾的旧事件与名录将被改写、删除，相关史书一并重修</label>
+        </div>
+
+        <div class="card">
+          <h3>原型考据（联网检索）</h3>
+          <div class="row">
+            <input id="prototypeQuery" placeholder="如：拜占庭帝国衰亡史">
+            <button id="btnResearch" class="btn">检索并考据</button>
+          </div>
+          <div id="prototypeNotes" class="notes"></div>
+        </div>
+
+        <div class="card">
+          <h3>设定一览</h3>
+          <ul id="settingsList" class="settings-list"></ul>
+        </div>
+      </section>
+
+      <section id="tab-timeline" class="tabpane hidden">
+        <div class="row wrap filters">
+          <select id="filterNation"><option value="">全部国家</option></select>
+          <select id="filterPerson"><option value="">全部人物</option></select>
+          <select id="filterCertainty">
+            <option value="">全部存疑级别</option>
+            <option>史实</option><option>推测</option><option>传说</option>
+          </select>
+        </div>
+        <div id="timeline" class="timeline"></div>
+      </section>
+
+      <section id="tab-persons" class="tabpane hidden">
+        <div class="persons-layout">
+          <div class="card graph-card">
+            <h3>人物关系</h3>
+            <svg id="graphSvg" viewBox="0 0 800 560"></svg>
+          </div>
+          <div class="card">
+            <h3>名录（点击条目勘误）</h3>
+            <div class="person-list">
+              <h4 class="group-head">国家</h4>
+              <div id="nationList"></div>
+              <h4 class="group-head">人物</h4>
+              <div id="personList"></div>
+              <h4 class="group-head">家族</h4>
+              <div id="familyList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-books" class="tabpane hidden">
+        <div class="books-layout">
+          <div class="card books-index">
+            <h3>已修史书</h3>
+            <div id="bookList"></div>
+            <h3>待修（按需立传）</h3>
+            <div id="bookCandidates"></div>
+          </div>
+          <div class="card reader-card">
+            <div class="reader-head">
+              <span id="readerTitle" class="reader-title">选择左侧史书阅读</span>
+              <span id="readerOps" class="hidden">
+                <button id="btnEditBook" class="btn small">编辑</button>
+                <button id="btnRerender" class="btn small">重新修撰</button>
+                <button id="btnDeleteBook" class="btn small danger">删除</button>
+              </span>
+            </div>
+            <div id="reader" class="reader"></div>
+            <div id="bookEditArea" class="hidden">
+              <textarea id="bookEditor" rows="24"></textarea>
+              <div class="row" style="margin-top:10px">
+                <button id="btnSaveBook" class="btn primary">保存</button>
+                <button id="btnCancelEdit" class="btn">取消</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="jobPanel" class="job-panel hidden">
+  <div class="job-head">
+    <span id="jobTitle">任务进行中…</span>
+    <button id="jobClose" class="btn small">收起</button>
+  </div>
+  <div id="jobLog" class="job-log"></div>
+</div>
+
+<div id="configModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>API 设置</h3>
+      <button id="configClose" class="btn small">✕</button>
+    </div>
+    <div class="stack">
+      <label>提供商
+        <select id="cfgProvider"></select>
+      </label>
+      <label>Base URL
+        <input id="cfgBase" placeholder="https://api.deepseek.com/v1">
+      </label>
+      <label>API Key
+        <input id="cfgKey" type="password" placeholder="留空则保持已保存的 Key">
+      </label>
+      <div id="cfgModels" class="stack"></div>
+      <div class="row">
+        <label class="grow">Temperature
+          <input id="cfgTemp" type="number" min="0" max="2" step="0.05">
+        </label>
+        <label class="grow">Max Tokens
+          <input id="cfgMaxTokens" type="number" min="1024" step="512">
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="cfgWebEnabled"> 启用联网检索（原型考据）</label>
+      <div class="row">
+        <button id="btnTest" class="btn">测试连接</button>
+        <span id="testResult" class="dim"></span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnSaveConfig" class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="formModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="formModalTitle">勘误</h3>
+      <button id="formModalClose" class="btn small">✕</button>
+    </div>
+    <div id="formModalBody" class="stack"></div>
+    <div class="modal-foot spread">
+      <button id="formModalDanger" class="btn danger hidden">删除</button>
+      <button id="formModalSave" class="btn primary">保存并联动重修史书</button>
+    </div>
+  </div>
+</div>
+
+<div id="worldModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>编辑世界观</h3>
+      <button id="worldModalClose" class="btn small">✕</button>
+    </div>
+    <div class="stack">
+      <label>名称<input id="weditName"></label>
+      <label>世界底座<textarea id="weditPremise" rows="6"></textarea></label>
+      <label>默认推演方向
+        <select id="weditDirection">
+          <option value="forward">正推（由前提推演后世）</option>
+          <option value="backward">倒推（由现世回溯前史）</option>
+        </select>
+      </label>
+      <p class="dim">改名会同步重命名整个目录；底座修改不影响已写成的事件，只作用于后续推演。</p>
+    </div>
+    <div class="modal-foot">
+      <button id="btnSaveWorld" class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

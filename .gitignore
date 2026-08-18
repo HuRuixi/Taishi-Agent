@@ -1,0 +1,4 @@
+config.json
+worlds/
+__pycache__/
+*.pyc
